@@ -1,0 +1,13 @@
+{"timestamp":"2026-12-07T10:31:37.919457Z","level":"info","event":"DAG bundles loaded: dags-folder, example_dags","logger":"airflow.dag_processing.bundles.manager.DagBundlesManager","filename":"manager.py","lineno":179}
+{"timestamp":"2026-12-07T10:31:37.920510Z","level":"info","event":"Filling up the DagBag from /opt/airflow/dags/inventory_pipeline.py","logger":"airflow.models.dagbag.DagBag","filename":"dagbag.py","lineno":593}
+{"timestamp":"2026-12-07T10:31:37.979637Z","level":"info","event":"Task instance is in running state","logger":"task.stdout"}
+{"timestamp":"2026-12-07T10:31:37.980580Z","level":"info","event":" Previous state of the Task instance: TaskInstanceState.QUEUED","logger":"task.stdout"}
+{"timestamp":"2026-12-07T10:31:37.981198Z","level":"info","event":"Current task name:extract_inventory","logger":"task.stdout"}
+{"timestamp":"2026-12-07T10:31:37.981696Z","level":"info","event":"Dag name:inventory_pipeline_demo","logger":"task.stdout"}
+{"timestamp":"2026-12-07T10:31:37.981667Z","level":"info","event":"Extracting inventory data","logger":"root","filename":"inventory_pipeline.py","lineno":18}
+{"timestamp":"2026-12-07T10:31:37.981792Z","level":"info","event":"100 inventory records extracted","logger":"root","filename":"inventory_pipeline.py","lineno":19}
+{"timestamp":"2026-12-07T10:31:37.982171Z","level":"info","event":"Done. Returned value was: 100","logger":"airflow.task.operators.airflow.providers.standard.decorators.python._PythonDecoratedOperator","filename":"python.py","lineno":215}
+{"timestamp":"2026-12-07T10:31:37.982461Z","level":"info","event":"Pushing xcom","ti":"RuntimeTaskInstance(id=UUID('01a2500f-11ff-749a-b9d5-b87a6443d62e'), task_id='extract_inventory', dag_id='inventory_pipeline_demo', run_id='manual__2026-12-07T10:31:33+00:00', try_number=1, dag_version_id=UUID('01a25004-710f-7a9a-a169-268645e627a8'), map_index=-1, hostname='8cd7a7860434', context_carrier={}, task=<Task(_PythonDecoratedOperator): extract_inventory>, bundle_instance=LocalDagBundle(name=dags-folder), max_tries=0, start_date=datetime.datetime(2026, 12, 7, 10, 31, 35, 626010, tzinfo=datetime.timezone.utc), end_date=None, state=<TaskInstanceState.RUNNING: 'running'>, is_mapped=False, rendered_map_index=None)","logger":"task","filename":"task_runner.py","lineno":1360}
+{"timestamp":"2026-12-07T10:31:38.008254Z","level":"info","event":"Task instance in success state","logger":"task.stdout"}
+{"timestamp":"2026-12-07T10:31:38.008906Z","level":"info","event":" Previous state of the Task instance: TaskInstanceState.RUNNING","logger":"task.stdout"}
+{"timestamp":"2026-12-07T10:31:38.009482Z","level":"info","event":"Task operator:<Task(_PythonDecoratedOperator): extract_inventory>","logger":"task.stdout"}

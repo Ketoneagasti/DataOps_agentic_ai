@@ -1,0 +1,165 @@
+import os
+import re
+import requests
+
+from pathlib import Path
+from dotenv import load_dotenv
+from bs4 import BeautifulSoup
+
+load_dotenv(
+    Path(__file__).resolve().parent.parent / ".env"
+)
+
+
+# Tool 1: Retrieve ServiceNow incident
+
+def get_incident_details(incident_number: str) -> dict:
+    """Retrieve ServiceNow incident details using an incident number."""
+
+    if not re.fullmatch(r"INC\d+", incident_number):
+        return {"error": "Invalid incident number"}
+
+    url = (
+        os.environ["SERVICENOW_URL"].rstrip("/")
+        + "/api/now/v1/table/incident"
+    )
+
+    response = requests.get(
+        url,
+        auth=(
+            os.environ["SERVICENOW_USER"],
+            os.environ["SERVICENOW_PASSWORD"]
+        ),
+        headers={"Accept": "application/json"},
+        params={
+            "sysparm_query": f"number={incident_number}",
+            "sysparm_limit": 1,
+            "sysparm_fields": (
+                "number,sys_id,short_description,"
+                "description,priority,state"
+            )
+        },
+        timeout=30
+    )
+
+    response.raise_for_status()
+
+    records = response.json()["result"]
+
+    if records:
+        return records[0]
+
+    return {"error": "Incident not found"}
+
+
+# Tool 2: Retrieve Airflow logs
+
+def get_airflow_logs(
+    dag_id: str,
+    task_id: str,
+    run_id: str
+) -> dict:
+    """Retrieve execution logs for a specific Airflow task run."""
+
+    logs_dir = (
+        Path(__file__).resolve().parents[2]
+        / "airflow"
+        / "logs"
+    ).resolve()
+
+    if dag_id != "inventory_pipeline_demo":
+        return {"error": "Unknown demo DAG"}
+
+    allowed_tasks = {
+        "extract_inventory",
+        "transform_inventory",
+        "load_inventory",
+        "validate_inventory"
+    }
+
+    if task_id not in allowed_tasks:
+        return {"error": "Unknown task"}
+
+    if not run_id or "/" in run_id or "\\" in run_id:
+        return {"error": "Invalid run ID"}
+
+    folder = (
+        logs_dir
+        / f"dag_id={dag_id}"
+        / f"run_id={run_id}"
+        / f"task_id={task_id}"
+    ).resolve()
+
+    if not folder.is_relative_to(logs_dir):
+        return {"error": "Invalid log path"}
+
+    log_files = sorted(
+        folder.glob("attempt=*.log"),
+        key=lambda p: p.stat().st_mtime
+    )
+
+    if not log_files:
+        return {"error": "No matching log files found"}
+
+    latest_log = log_files[-1].resolve()
+
+    if not latest_log.is_relative_to(logs_dir):
+        return {"error": "Invalid log file"}
+
+    content = latest_log.read_text(
+        encoding="utf-8",
+        errors="replace"
+    )
+
+    return {
+        "dag_id": dag_id,
+        "task_id": task_id,
+        "run_id": run_id,
+        "logs": content[-15000:]
+    }
+
+
+# Tool 3: Retrieve Confluence runbook
+
+def get_confluence_runbook() -> dict:
+    """Retrieve the database connection timeout runbook from Confluence."""
+
+    page_id = os.environ["CONFLUENCE_PAGE_ID"]
+
+    base_url = os.environ["CONFLUENCE_URL"].rstrip("/")
+
+    url = (
+        f"{base_url}/wiki/api/v2/pages/{page_id}"
+    )
+
+    response = requests.get(
+        url,
+        auth=(
+            os.environ["CONFLUENCE_EMAIL"],
+            os.environ["CONFLUENCE_API_TOKEN"]
+        ),
+        headers={"Accept": "application/json"},
+        params={"body-format": "storage"},
+        timeout=30
+    )
+
+    response.raise_for_status()
+
+    data = response.json()
+
+    html = data["body"]["storage"]["value"]
+
+    content = BeautifulSoup(
+        html,
+        "html.parser"
+    ).get_text(separator="\n", strip=True)
+
+    return {
+        "title": data["title"],
+        "page_id": page_id,
+        "content": content,
+        "source_url": (
+            f"{base_url}/wiki/pages/"
+            f"viewpage.action?pageId={page_id}"
+        )
+    }
