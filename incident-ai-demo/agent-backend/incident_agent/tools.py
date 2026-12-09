@@ -19,47 +19,39 @@ def get_incident_details(incident_number: str) -> dict:
     if not re.fullmatch(r"INC\d+", incident_number):
         return {"error": "Invalid incident number"}
 
-    url = (
-        os.environ["SERVICENOW_URL"].rstrip("/")
-        + "/api/now/v1/table/incident"
-    )
+    try:
+        base_url = os.environ["SERVICENOW_URL"].rstrip("/")
+        auth = (os.environ["SERVICENOW_USER"], os.environ["SERVICENOW_PASSWORD"])
+    except KeyError as exc:
+        return {"error": f"Missing ServiceNow configuration: {exc.args[0]}"}
 
-    response = requests.get(
-        url,
-        auth=(
-            os.environ["SERVICENOW_USER"],
-            os.environ["SERVICENOW_PASSWORD"]
-        ),
-        headers={"Accept": "application/json"},
-        params = {
-            "sysparm_query": f"number={incident_number}",
-            "sysparm_limit": 1,
-            "sysparm_display_value": "true",
-            "sysparm_fields": (
-                "number,"
-                "sys_id,"
-                "opened_at,"
-                "opened_by,"
-                "short_description,"
-                "description,"
-                "caller_id,"
-                "priority,"
-                "state,"
-                "category,"
-                "assignment_group,"
-                "assigned_to,"
-                "sys_updated_on,"
-                "sys_updated_by,"
-                "close_code,"
-                "close_notes"
-            )
-        },
-        timeout=30
-    )
+    try:
+        response = requests.get(
+            f"{base_url}/api/now/v2/table/incident",
+            auth=auth,
+            headers={"Accept": "application/json"},
+            params={
+                "sysparm_query": f"number={incident_number}",
+                "sysparm_limit": 1,
+                "sysparm_fields": (
+                    "number,sys_id,short_description,"
+                    "description,priority,state"
+                )
+            },
+            timeout=30
+        )
+        response.raise_for_status()
+        payload = response.json()
+    except requests.HTTPError as exc:
+        return {"error": f"ServiceNow lookup failed (HTTP {exc.response.status_code})"}
+    except requests.exceptions.JSONDecodeError:
+        return {"error": "ServiceNow returned invalid JSON"}
+    except requests.RequestException:
+        return {"error": "Could not complete the ServiceNow request"}
 
-    response.raise_for_status()
-
-    records = response.json()["result"]
+    records = payload.get("result") if isinstance(payload, dict) else None
+    if not isinstance(records, list) or (records and not isinstance(records[0], dict)):
+        return {"error": "ServiceNow returned an unexpected incident response"}
 
     if records:
         return records[0]

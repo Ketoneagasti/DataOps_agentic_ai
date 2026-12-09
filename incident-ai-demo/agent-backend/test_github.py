@@ -5,7 +5,7 @@ import requests
 from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv(Path(__file__).with_name(".env"))
+load_dotenv(Path(__file__).resolve().with_name(".env"))
 
 owner = os.environ["GITHUB_OWNER"]
 repo = os.environ["GITHUB_REPO"]
@@ -52,7 +52,9 @@ else:
     print("Failed to retrieve source code")
     print(response.text)
 
-    if response.status_code == 404:
+    if response.status_code == 401:
+        print("GitHub rejected GITHUB_TOKEN. Check the token used by the process and replace it if it has expired or been revoked.")
+    elif response.status_code == 404:
         print(f"Requested {owner}/{repo}:{file_path} at ref {branch}")
         try:
             repo_response = requests.get(repo_url, headers=headers, timeout=30)
