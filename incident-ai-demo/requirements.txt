@@ -1,0 +1,12 @@
+google-adk==2.16.0
+google-genai==3.8.0
+python-dotenv==1.2.4
+requests==2.34.2
+beautifulsoup4>=4.12
+# OpenTelemetry: google-adk 2.16.0 supports API <=1.45.2, and the SDK pins
+# API 1.45.2 and semconv 0.66b2. Newer API/semconv releases break the ADK web server.
+opentelemetry-api==1.45.2
+opentelemetry-sdk==1.45.2
+opentelemetry-semantic-conventions==0.66b2
+opentelemetry-instrumentation==0.66b2
+opentelemetry-util-genai==1.3b0
