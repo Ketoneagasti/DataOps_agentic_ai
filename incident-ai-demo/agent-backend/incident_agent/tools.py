@@ -31,12 +31,27 @@ def get_incident_details(incident_number: str) -> dict:
             os.environ["SERVICENOW_PASSWORD"]
         ),
         headers={"Accept": "application/json"},
-        params={
+        params = {
             "sysparm_query": f"number={incident_number}",
             "sysparm_limit": 1,
+            "sysparm_display_value": "true",
             "sysparm_fields": (
-                "number,sys_id,short_description,"
-                "description,priority,state"
+                "number,"
+                "sys_id,"
+                "opened_at,"
+                "opened_by,"
+                "short_description,"
+                "description,"
+                "caller_id,"
+                "priority,"
+                "state,"
+                "category,"
+                "assignment_group,"
+                "assigned_to,"
+                "sys_updated_on,"
+                "sys_updated_by,"
+                "close_code,"
+                "close_notes"
             )
         },
         timeout=30
