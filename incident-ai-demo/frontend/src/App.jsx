@@ -31,7 +31,7 @@ async function createSession() {
   return data.id;
 }
 
-// Calls /run_sse and reports each complete agent text reply as it arrives.
+// Calls /run_sse and displays completed assistant replies.
 async function sendMessage(sessionId, text, onReply) {
   const res = await fetch(`${API}/run_sse`, {
     method: "POST",
@@ -71,12 +71,14 @@ async function sendMessage(sessionId, text, onReply) {
         throw new Error(event.error_message || `Agent error: ${event.error_code}`);
       }
       const parts = event.content?.parts ?? [];
+      if (parts.some((p) => p.functionCall || p.functionResponse || p.function_call || p.function_response)) continue;
       const reply = parts
+        .filter((p) => !p.thought)
         .map((p) => p.text)
         .filter(Boolean)
         .join("\n");
       if (reply && !event.partial) {
-        onReply({ author: event.author || "agent", text: reply });
+        onReply({ author: "assistant", text: reply });
       }
     }
   }
