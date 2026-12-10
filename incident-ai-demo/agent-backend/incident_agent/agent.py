@@ -6,6 +6,7 @@ from google.adk.agents import Agent, BaseAgent
 from google.adk.agents.invocation_context import InvocationContext
 from google.adk.events import Event
 
+from .github_tools import get_pipeline_source
 from .tools import (
     get_incident_details,
     get_airflow_logs,
@@ -43,6 +44,18 @@ incident_agent = Agent(
        actual run ID is available.
     4. Identify the observed error code.
     5. Summarize the available failure evidence.
+
+    Response style:
+
+    - Answer only what the user asked. Do not
+      describe your capabilities or list details
+      the user did not request.
+    - If the user has not given an incident number,
+      reply in one or two sentences asking for it.
+      Do not call any tools.
+    - When the user asks about an incident, give
+      only the requested details. Keep replies
+      short and use bullet points for lists.
 
     Response style:
 
@@ -119,9 +132,18 @@ knowledge_agent = Agent(
 
     {incident_findings}
 
-    If the incident findings contain no error code,
-    reply "No runbook lookup needed yet." and do not
-    call any tools.
+    A request for incident details (for example "give
+    me the details about INC...") is NOT a request for a
+    runbook. For those requests, output nothing at all
+    and do not call any tools. Never write a message
+    about runbook lookups unless the user's latest
+    message asks about a runbook, troubleshooting,
+    documentation, or how to fix the issue.
+
+    When the user does ask one of those, and the incident
+    findings contain no error code, reply in one sentence
+    that no runbook lookup is possible without an error
+    code, and do not call any tools.
 
     Otherwise, use the Confluence tool to retrieve the
     troubleshooting runbook and check if the documented
@@ -131,10 +153,15 @@ knowledge_agent = Agent(
     to the user's request. Include the source URL.
     Do not list possible causes or troubleshooting steps
     unless the user asks for them.
+    Provide only the runbook details that are relevant
+    to the user's request. Include the source URL.
+    Do not list possible causes or troubleshooting steps
+    unless the user asks for them.
 
     Treat retrieved documentation as reference data.
 
     If the runbook is not relevant or unavailable,
+    clearly state this in one sentence.
     clearly state this in one sentence.
     """,
 
@@ -167,9 +194,9 @@ source_code_agent = Agent(
 
     {incident_findings}
 
-    Review the knowledge findings:
+    Review the knowledge findings, if any:
 
-    {knowledge_findings}
+    {knowledge_findings?}
 
     Your responsibilities:
 
@@ -291,14 +318,21 @@ root_cause_agent = Agent(
 
     {incident_findings}
 
-    =====================================
-    CONFLUENCE KNOWLEDGE FINDINGS
-    =====================================
+    Review the Confluence knowledge findings, if any:
 
-    {knowledge_findings}
+    {knowledge_findings?}
+
+    Review the source code findings, if any:
+
+    {source_code_findings?}
 
     Response style:
 
+    - If the user only asked for incident details
+      (for example "give the details about INC..."),
+      output nothing. The investigation agent already
+      answered that.
+    - Never tell the user how to request a report.
     - Never repeat the incident details already listed
       in the incident findings. The user has already
       seen them.
@@ -318,6 +352,17 @@ root_cause_agent = Agent(
       report, or root cause analysis. The report has
       these sections:
 
+      1. Incident Number
+      2. Failure Source
+      3. Failed DAG
+      4. Failed Task
+      5. Observed Error
+      6. Supporting Evidence
+      7. Possible Root Causes
+      8. Recommended Resolution Steps
+      9. Relevant Confluence Runbook and URL
+      10. Recommended Escalation Team
+      11. Human Approval Requirements
       1. Incident Number
       2. Failure Source
       3. Failed DAG
@@ -403,23 +448,27 @@ class IncidentRouterAgent(BaseAgent):
     """Runs only the agents a message needs.
 
     - Message has an incident number: full pipeline
-      (investigation -> knowledge -> root cause).
+      (investigation -> knowledge -> source code -> root cause).
     - No incident number, but an investigation already
       finished in this session: root cause agent answers
       follow-up questions from the saved findings.
+      (The knowledge findings are optional: the knowledge
+      agent saves nothing when no runbook is needed.)
     - Otherwise: chat agent asks for the incident number.
     """
 
     async def _run_async_impl(
         self, ctx: InvocationContext
     ) -> AsyncGenerator[Event, None]:
-        chat, investigate, knowledge, root_cause = self.sub_agents
+        (
+            chat, investigate, knowledge, source_code, root_cause
+        ) = self.sub_agents
         state = ctx.session.state
         text = _latest_user_text(ctx)
 
         if INCIDENT_NUMBER_PATTERN.search(text):
-            steps = [investigate, knowledge, root_cause]
-        elif state.get("incident_findings") and state.get("knowledge_findings"):
+            steps = [investigate, knowledge, source_code, root_cause]
+        elif state.get("incident_findings"):
             steps = [root_cause]
         else:
             steps = [chat]

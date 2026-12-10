@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
 
 // Must match the agent package folder name (incident_agent/).
 const APP_NAME = import.meta.env.VITE_APP_NAME || "incident_agent";
@@ -150,7 +151,13 @@ export default function App() {
         {messages.map((m, i) => (
           <div key={i} className={`bubble ${m.role}`}>
             <div className="author">{m.author}</div>
-            <div className="text">{m.text}</div>
+            {m.role === "agent" ? (
+              <div className="text markdown">
+                <ReactMarkdown>{m.text}</ReactMarkdown>
+              </div>
+            ) : (
+              <div className="text">{m.text}</div>
+            )}
           </div>
         ))}
         {busy && <div className="bubble agent typing">Thinking…</div>}
