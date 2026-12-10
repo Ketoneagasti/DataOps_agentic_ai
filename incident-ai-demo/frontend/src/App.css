@@ -80,6 +80,46 @@ button:disabled {
   background: #f3f4f6;
 }
 
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown p {
+  margin: 0 0 8px;
+}
+
+.markdown ul,
+.markdown ol {
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+
+.markdown li + li {
+  margin-top: 2px;
+}
+
+.markdown h1,
+.markdown h2,
+.markdown h3 {
+  font-size: 1rem;
+  margin: 8px 0 4px;
+}
+
+.markdown code {
+  background: #e5e7eb;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+.markdown a {
+  color: #1d4ed8;
+}
+
 .author {
   font-size: 0.75rem;
   opacity: 0.7;
