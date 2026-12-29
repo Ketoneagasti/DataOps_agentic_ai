@@ -4,6 +4,14 @@ from utils import changes
 
 
 class Postmortem(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch.dict(
+            changes.os.environ,
+            SERVICENOW_URL="https://example.invalid",
+            SERVICENOW_USER="test",
+            SERVICENOW_PASSWORD="test",
+        ))
+
     def apply(self, returned="6", prior="2", target="6"):
         row = dict(number="INC123", sys_id="abc", sys_mod_count="2", state=prior)
         fields = dict(state=target, close_notes="Fixed pool\n# injected")
