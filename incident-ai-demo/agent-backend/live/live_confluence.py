@@ -5,7 +5,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from bs4 import BeautifulSoup
 
-load_dotenv(Path(__file__).with_name(".env"))
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 base_url = os.environ["CONFLUENCE_URL"].rstrip("/")
 email = os.environ["CONFLUENCE_EMAIL"]

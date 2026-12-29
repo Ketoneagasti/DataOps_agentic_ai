@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 from bs4 import BeautifulSoup
 
 load_dotenv(
-    Path(__file__).resolve().parent.parent / ".env"
+    Path(__file__).resolve().parents[1] / ".env"
 )
 
 
@@ -71,7 +71,7 @@ def get_incident_details(incident_number: str) -> dict:
             "short_description,description,caller_id,"
             "priority,state,category,assignment_group,"
             "assigned_to,sys_updated_on,sys_updated_by,"
-            "close_code,close_notes"
+            "close_code,close_notes,resolved_at,closed_at"
         ),
     })
     if error:
@@ -243,10 +243,12 @@ def get_airflow_logs(
     if not run_id or "/" in run_id or "\\" in run_id:
         return {"error": "Invalid run ID"}
 
+    run_folder = logs_dir / f"dag_id={dag_id}" / f"run_id={run_id}"
+    # Docker Desktop encodes colons on Windows bind mounts.
+    if not run_folder.is_dir():
+        run_folder = run_folder.with_name(run_folder.name.replace(":", "\uf03a"))
     folder = (
-        logs_dir
-        / f"dag_id={dag_id}"
-        / f"run_id={run_id}"
+        run_folder
         / f"task_id={task_id}"
     ).resolve()
 
@@ -254,8 +256,8 @@ def get_airflow_logs(
         return {"error": "Invalid log path"}
 
     log_files = sorted(
-        folder.glob("attempt=*.log"),
-        key=lambda p: p.stat().st_mtime
+        (p for p in folder.glob("attempt=*.log") if p.stem[8:].isdigit()),
+        key=lambda p: int(p.stem[8:])
     )
 
     if not log_files:

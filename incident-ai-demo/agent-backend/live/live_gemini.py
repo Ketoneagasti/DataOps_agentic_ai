@@ -4,7 +4,7 @@ from google import genai
 from dotenv import load_dotenv
 from pathlib import Path
 
-load_dotenv(Path(__file__).with_name(".env"))
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 client = genai.Client(
     api_key=os.environ["GOOGLE_API_KEY"]

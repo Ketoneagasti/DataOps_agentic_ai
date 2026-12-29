@@ -1,0 +1,23 @@
+{
+  "inventory_pipeline_demo": {
+    "tasks": ["extract_inventory", "transform_inventory", "load_inventory", "validate_inventory"],
+    "consumers": [
+      {
+        "requires": "load_inventory",
+        "name": "Stock availability dashboard",
+        "owner": "Inventory reporting",
+        "risk": "Displayed stock levels may be stale.",
+        "check": "Compare the dashboard refresh timestamp with the last successful load.",
+        "example": true
+      },
+      {
+        "requires": "validate_inventory",
+        "name": "Replenishment planning",
+        "owner": "Supply planning",
+        "risk": "Reorder recommendations may lack a validated inventory snapshot.",
+        "check": "Confirm which validated snapshot the planning job used.",
+        "example": true
+      }
+    ]
+  }
+}

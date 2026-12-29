@@ -5,7 +5,7 @@ import requests
 from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv(Path(__file__).resolve().with_name(".env"))
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 owner = os.environ["GITHUB_OWNER"]
 repo = os.environ["GITHUB_REPO"]

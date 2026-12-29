@@ -1,0 +1,37 @@
+name: Checks
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: incident-ai-demo/requirements.txt
+      - run: python -m pip install -r incident-ai-demo/requirements.txt
+      - run: python -m pip check
+      - run: python -m unittest discover -v
+        working-directory: incident-ai-demo/agent-backend
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: incident-ai-demo/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: incident-ai-demo/frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

@@ -1,8 +1,9 @@
 import os
+from pathlib import Path
 import requests
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 url = os.environ["SLACK_ALERT_WEBHOOK"]
 

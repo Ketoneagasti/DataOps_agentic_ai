@@ -7,3 +7,8 @@ node_modules/
 dist/
 .adk/
 *.db
+
+.memory/
+incident-ai-demo/airflow/logs/
+.env.*
+!.env.example

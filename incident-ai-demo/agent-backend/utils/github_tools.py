@@ -7,9 +7,11 @@ from urllib.parse import quote
 from dotenv import load_dotenv
 
 load_dotenv(
-    Path(__file__).resolve().parent.parent / ".env"
+    Path(__file__).resolve().parents[1] / ".env"
 )
 
+
+PIPELINES = {"inventory_pipeline_demo": "dags/inventory_pipeline.py"}
 
 def get_pipeline_source(dag_id: str) -> dict:
     """
@@ -17,12 +19,7 @@ def get_pipeline_source(dag_id: str) -> dict:
     for the specified Airflow DAG.
     """
 
-    pipeline_mapping = {
-        "inventory_pipeline_demo":
-            "dags/inventory_pipeline.py"
-    }
-
-    file_path = pipeline_mapping.get(dag_id)
+    file_path = PIPELINES.get(dag_id)
 
     if not file_path:
         return {
